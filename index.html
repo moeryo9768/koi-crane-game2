@@ -1,0 +1,874 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>恋のクレーンゲーム</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:24px 12px;
+  background:#f5eee5;
+  color:#493d35;
+  font-family:"Noto Sans JP","Yu Gothic",sans-serif;
+  text-align:center;
+}
+
+h1{font-size:27px;letter-spacing:3px;margin:4px 0}
+.subtitle{font-size:13px;color:#9b8372;margin-bottom:18px}
+.game{max-width:560px;margin:auto}
+
+.panel{
+  background:#fffaf4;
+  border:2px solid #d8c3ae;
+  border-radius:16px;
+  padding:14px;
+  margin-bottom:14px;
+  box-shadow:0 4px 12px #80664b12;
+}
+
+.panel-title{font-size:14px;color:#9b7960;margin-bottom:10px}
+
+.collection{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:9px;
+  min-height:65px;
+}
+
+.slot{
+  width:54px;
+  height:54px;
+  border:1px dashed #cdb9a5;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  background:#f8f1e9;
+  font-size:23px;
+}
+
+.slot small{font-size:9px;color:#8b7869}
+
+.machine{
+  position:relative;
+  width:100%;
+  height:410px;
+  border:9px solid #8d6651;
+  border-radius:18px;
+  background:#e8d8c8;
+  overflow:hidden;
+  box-shadow:inset 0 0 0 5px #f8eee3,0 7px 15px #60442c30;
+}
+
+.machine::before{
+  content:"";
+  position:absolute;
+  inset:0 0 75px;
+  background:linear-gradient(135deg,#fff9f0aa,#d6bba455);
+  border-bottom:5px solid #b18b6d;
+}
+
+.machine-top{
+  position:absolute;
+  top:8px;
+  left:0;
+  right:0;
+  font-size:12px;
+  letter-spacing:3px;
+  color:#9b755b;
+}
+
+.rail{
+  position:absolute;
+  top:38px;
+  left:8%;
+  right:8%;
+  height:7px;
+  border-radius:5px;
+  background:#9d7b62;
+}
+
+.claw{
+  position:absolute;
+  top:39px;
+  left:50%;
+  width:48px;
+  height:150px;
+  transform:translateX(-50%);
+  z-index:5;
+  transition:left .35s ease;
+}
+
+.cable{
+  width:4px;
+  height:75px;
+  background:#6e6259;
+  margin:auto;
+  transition:height .65s ease;
+}
+
+.claw-head{
+  position:relative;
+  width:38px;
+  height:22px;
+  margin:auto;
+  background:#a58b75;
+  border-radius:7px 7px 4px 4px;
+}
+
+.arm{
+  position:absolute;
+  top:14px;
+  width:5px;
+  height:38px;
+  background:#77695e;
+  border-radius:5px;
+  transform-origin:top;
+  transition:transform .35s;
+}
+
+.arm.left{left:5px;transform:rotate(25deg)}
+.arm.right{right:5px;transform:rotate(-25deg)}
+.claw.closed .arm.left{transform:rotate(-8deg)}
+.claw.closed .arm.right{transform:rotate(8deg)}
+
+.prizes{
+  position:absolute;
+  left:8px;
+  right:8px;
+  bottom:8px;
+  height:105px;
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:5px;
+  align-items:end;
+}
+
+.prize{
+  min-width:0;
+  height:94px;
+  border:1px solid #d2bba4;
+  background:#fffaf3;
+  border-radius:10px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+  padding:3px;
+  box-shadow:0 3px 5px #7a5b3a18;
+}
+
+.prize .emoji{font-size:26px}
+.prize .jp{font-size:10px;color:#806c5b;margin-top:3px}
+.prize.selected{outline:3px solid #c18c61;background:#fff0dc}
+.prize.empty{opacity:.2;cursor:default}
+
+.machine-floor{
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  height:7px;
+  background:#8d6651;
+}
+
+.controls{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:14px 0;
+}
+
+button{
+  border:0;
+  border-radius:10px;
+  padding:12px 18px;
+  font-size:14px;
+  cursor:pointer;
+  background:#b78b68;
+  color:white;
+  box-shadow:0 3px 0 #8d6651;
+}
+
+button:active{
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #8d6651;
+}
+
+button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:#a99a8b;box-shadow:0 3px 0 #817367}
+button.grab{background:#bd795e;box-shadow:0 3px 0 #925b46}
+
+.status{
+  min-height:66px;
+  background:#fffaf4;
+  border:1px solid #ddcbb8;
+  border-radius:12px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.7;
+  margin-bottom:12px;
+}
+
+.progress{
+  font-size:12px;
+  color:#9b8069;
+  margin-bottom:10px;
+}
+
+.answer{
+  display:none;
+  background:#f7e7d6;
+  border:2px solid #cda783;
+  border-radius:14px;
+  padding:16px;
+  margin-top:12px;
+}
+
+.answer.show{display:block}
+.answer .word{font-size:25px;font-weight:bold;letter-spacing:3px}
+.answer .reading{font-size:15px;color:#99765a;margin-top:5px}
+.answer .meaning{font-size:13px;margin-top:6px}
+.answer .clue-answer{font-size:13px;margin-top:12px;line-height:2}
+
+.footer{font-size:11px;color:#a18d7a;margin-top:15px}
+
+@media(max-width:420px){
+  .machine{height:380px}
+  .prize .emoji{font-size:22px}
+  .prize .jp{font-size:9px}
+  button{padding:11px 14px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+  <h1>♡ 恋のクレーンゲーム ♡</h1>
+  <div class="subtitle">景品に隠された恋のメッセージを集めよう</div>
+
+  <div class="panel">
+    <div class="panel-title">♡ 恋のメッセージ収集エリア ♡</div>
+    <div class="collection" id="collection"></div>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="machine">
+
+    <div class="machine-top">LOVE PRIZE MACHINE</div>
+    <div class="rail"></div>
+
+    <div class="claw" id="claw">
+      <div class="cable" id="cable"></div>
+      <div class="claw-head">
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+      </div>
+    </div>
+
+    <div class="prizes" id="prizes"></div>
+    <div class="machine-floor"></div>
+
+  </div>
+
+  <div class="controls">
+    <button class="secondary" id="leftBtn" onclick="move(-1)">← 左へ</button>
+    <button class="secondary" id="rightBtn" onclick="move(1)">右へ →</button>
+    <button class="grab" id="grabBtn" onclick="grab()">↓ アームを下ろす</button>
+  </div>
+
+  <div class="status" id="status">
+    アームを動かして、取りたい景品を選んでください。<br>
+    正しいヒントを集めて、隠された恋のメッセージを見つけよう！
+  </div>
+
+  <div class="answer" id="answer">
+    <div class="panel-title">♡ このステージの答え ♡</div>
+    <div class="word" id="answerWord"></div>
+    <div class="reading" id="answerReading"></div>
+    <div class="meaning" id="answerMeaning"></div>
+    <div class="clue-answer" id="answerClues"></div>
+  </div>
+
+  <div class="controls">
+    <button id="nextBtn" onclick="nextLevel()" disabled>次のステージ →</button>
+    <button class="secondary" onclick="restart()">最初からやり直す</button>
+  </div>
+
+  <div class="footer">LOVE IS HIDDEN IN THE PRIZES ♡</div>
+
+</div>
+
+<script>
+
+// =====================================
+// 恋のクレーンゲーム：全12ステージ
+// =====================================
+
+const levels = [
+
+  // 01
+  {
+    word:"好き",
+    reading:"すき",
+    meaning:"好き",
+    clues:[
+      {id:"su",emoji:"🍣",jp:"寿司（す）"},
+      {id:"ki",emoji:"🌳",jp:"木（き）"}
+    ]
+  },
+
+  // 02
+  {
+    word:"会いたい",
+    reading:"あいたい",
+    meaning:"会いたい",
+    clues:[
+      {id:"ai",emoji:"🔵",jp:"藍（あい）"},
+      {id:"tai",emoji:"🐟",jp:"鯛（たい）"}
+    ]
+  },
+
+  // 03
+  {
+    word:"愛してる",
+    reading:"あいしてる",
+    meaning:"愛してる",
+    clues:[
+      {id:"ai",emoji:"🔵",jp:"藍（あい）"},
+      {id:"shi",emoji:"4️⃣",jp:"四（し）"},
+      {id:"teru",emoji:"🌟",jp:"照る（てる）"}
+    ]
+  },
+
+  // 04
+  {
+    word:"キスしたい",
+    reading:"きすしたい",
+    meaning:"キスしたい",
+    clues:[
+      {id:"ki",emoji:"🌳",jp:"木（き）"},
+      {id:"su",emoji:"🍣",jp:"寿司（す）"},
+      {id:"shi",emoji:"4️⃣",jp:"四（し）"},
+      {id:"tai",emoji:"🐟",jp:"鯛（たい）"}
+    ]
+  },
+
+  // 05
+  {
+    word:"そばにいて",
+    reading:"そばにいて",
+    meaning:"そばにいてほしい",
+    clues:[
+      {id:"soba",emoji:"🍜",jp:"蕎麦（そば）"},
+      {id:"ni",emoji:"2️⃣",jp:"二（に）"},
+      {id:"i",emoji:"🐶",jp:"犬（い）"},
+      {id:"te",emoji:"✋",jp:"手（て）"}
+    ]
+  },
+
+  // 06
+  {
+    word:"君といたい",
+    reading:"きみといたい",
+    meaning:"君と一緒にいたい",
+    clues:[
+      {id:"kimi",emoji:"🥚",jp:"黄身（きみ）"},
+      {id:"to",emoji:"🚪",jp:"戸（と）"},
+      {id:"i",emoji:"🪣",jp:"井（い）"},
+      {id:"tai",emoji:"🐟",jp:"鯛（たい）"}
+    ]
+  },
+
+  // 07
+  {
+    word:"君が好き",
+    reading:"きみがすき",
+    meaning:"君が好き",
+    clues:[
+      {id:"kimi",emoji:"🥚",jp:"黄身（きみ）"},
+      {id:"ga",emoji:"🎨",jp:"画（が）"},
+      {id:"su",emoji:"🍣",jp:"寿司（す）"},
+      {id:"ki",emoji:"🌳",jp:"木（き）"}
+    ]
+  },
+
+  // 08
+  {
+    word:"恋してる",
+    reading:"こいしてる",
+    meaning:"恋をしている",
+    clues:[
+      {id:"koi",emoji:"🐟",jp:"鯉（こい）"},
+      {id:"shi",emoji:"4️⃣",jp:"四（し）"},
+      {id:"teru",emoji:"🌟",jp:"照る（てる）"}
+    ]
+  },
+
+  // 09
+  {
+    word:"君に会いたい",
+    reading:"きみにあいたい",
+    meaning:"会いたい",
+    clues:[
+      {id:"kimi",emoji:"🥚",jp:"黄身（きみ）"},
+      {id:"ni",emoji:"2️⃣",jp:"二（に）"},
+      {id:"ai",emoji:"🔵",jp:"藍（あい）"},
+      {id:"tai",emoji:"🐟",jp:"鯛（たい）"}
+    ]
+  },
+
+  // 10
+  {
+    word:"手をつないで",
+    reading:"てをつないで",
+    meaning:"手をつないで",
+    clues:[
+      {id:"te",emoji:"✋",jp:"手（て）"},
+      {id:"wo",emoji:"😮",jp:"を"},
+      {id:"tsuna",emoji:"🪢",jp:"綱（つな）"},
+      {id:"i",emoji:"🐕",jp:"犬（い）"},
+      {id:"de",emoji:"👋",jp:"で"}
+    ]
+  },
+
+  // 11
+  {
+    word:"離れたくない",
+    reading:"はなれたくない",
+    meaning:"離れたくない",
+    clues:[
+      {id:"hana",emoji:"🌸",jp:"花（はな）"},
+      {id:"re",emoji:"🥶",jp:"冷（れ）"},
+      {id:"taku",emoji:"🚕",jp:"タク（たく）"},
+      {id:"nai",emoji:"🗡️",jp:"ない"}
+    ]
+  },
+
+  // 12
+  {
+    word:"抱きしめたい",
+    reading:"だきしめたい",
+    meaning:"ぎゅっと抱きしめたい",
+    clues:[
+      {id:"da",emoji:"🎯",jp:"ダーツ（だ）"},
+      {id:"ki",emoji:"🌳",jp:"木（き）"},
+      {id:"shi",emoji:"4️⃣",jp:"四（し）"},
+      {id:"me",emoji:"👀",jp:"目（め）"},
+      {id:"tai",emoji:"🐟",jp:"鯛（たい）"}
+    ]
+  }
+
+];
+
+
+// =====================================
+// ダミー景品
+// =====================================
+
+const decoys = [
+  {id:"d1",emoji:"🍓",jp:"苺（いちご）"},
+  {id:"d2",emoji:"🌷",jp:"チューリップ（ちゅーりっぷ）"},
+  {id:"d3",emoji:"🍰",jp:"ケーキ（けーき）"},
+  {id:"d4",emoji:"🎀",jp:"リボン（りぼん）"},
+  {id:"d5",emoji:"🐱",jp:"猫（ねこ）"},
+  {id:"d6",emoji:"⭐",jp:"星（ほし）"},
+  {id:"d7",emoji:"☕",jp:"珈琲（コーヒー）"},
+  {id:"d8",emoji:"🌙",jp:"月（つき）"},
+  {id:"d9",emoji:"🍒",jp:"さくらんぼ（さくらんぼ）"},
+  {id:"d10",emoji:"💌",jp:"手紙（てがみ）"},
+  {id:"d11",emoji:"🧸",jp:"熊（くま）"},
+  {id:"d12",emoji:"🍮",jp:"プリン（ぷりん）"},
+  {id:"d13",emoji:"🎁",jp:"贈り物（おくりもの）"},
+  {id:"d14",emoji:"🦋",jp:"蝶（ちょう）"},
+  {id:"d15",emoji:"🍇",jp:"葡萄（ぶどう）"},
+  {id:"d16",emoji:"🌻",jp:"向日葵（ひまわり）"},
+  {id:"d17",emoji:"🍩",jp:"ドーナツ（どーなつ）"},
+  {id:"d18",emoji:"🐰",jp:"兎（うさぎ）"}
+];
+
+
+// =====================================
+// ゲームの状態
+// =====================================
+
+let levelIndex=0;
+let lane=2;
+let attempts=5;
+let prizes=[];
+let collected=[];
+let busy=false;
+let finished=false;
+
+const $=id=>document.getElementById(id);
+
+
+// =====================================
+// ランダムに並べ替え
+// =====================================
+
+function shuffle(arr){
+  const result=[...arr];
+
+  for(let i=result.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+
+  return result;
+}
+
+
+// =====================================
+// ステージの準備
+// =====================================
+
+function setupLevel(){
+
+  const level=levels[levelIndex];
+
+  lane=2;
+  attempts=5;
+  collected=[];
+  busy=false;
+  finished=false;
+
+  // 各ステージの景品は5個
+  const extra=5-level.clues.length;
+
+  const correctPrizes=level.clues.map(c=>({
+    ...c,
+    correct:true,
+    taken:false
+  }));
+
+  const wrongPrizes=shuffle(decoys)
+    .slice(0,extra)
+    .map(c=>({
+      ...c,
+      correct:false,
+      taken:false
+    }));
+
+  prizes=shuffle([
+    ...correctPrizes,
+    ...wrongPrizes
+  ]);
+
+  $("answer").classList.remove("show");
+
+  $("nextBtn").disabled=true;
+  $("nextBtn").textContent="次のステージ →";
+
+  $("status").innerHTML=
+    "アームを動かして、取りたい景品を選んでください。<br>"+
+    "正しいヒントを取ると、上の収集エリアに追加されます！";
+
+  $("cable").style.height="75px";
+  $("claw").classList.remove("closed");
+
+  render();
+}
+
+
+// =====================================
+// 画面の更新
+// =====================================
+
+function render(){
+
+  const level=levels[levelIndex];
+
+  $("progress").textContent=
+    `ステージ ${levelIndex+1} / ${levels.length}　｜　残りチャレンジ回数：${attempts}`;
+
+  $("claw").style.left=(10+lane*20)+"%";
+
+
+  // 上部の収集エリア
+  $("collection").innerHTML="";
+
+  const needed=level.clues.length;
+
+  for(let i=0;i<needed;i++){
+
+    const item=collected[i];
+
+    const slot=document.createElement("div");
+    slot.className="slot";
+
+    slot.innerHTML=item
+      ? `${item.emoji}<small>${item.jp}</small>`
+      : `<span style="color:#c9b9a8">♡</span>`;
+
+    $("collection").appendChild(slot);
+  }
+
+
+  // 下部の5つの景品
+  $("prizes").innerHTML="";
+
+  prizes.forEach((p,i)=>{
+
+    const div=document.createElement("div");
+
+    div.className=
+      "prize"+
+      (p.taken?" empty":"")+
+      (i===lane?" selected":"");
+
+    if(!p.taken){
+
+      div.innerHTML=
+        `<div class="emoji">${p.emoji}</div>`+
+        `<div class="jp">${p.jp}</div>`;
+
+      div.onclick=()=>selectLane(i);
+    }
+
+    $("prizes").appendChild(div);
+  });
+
+
+  $("leftBtn").disabled=
+    busy||finished||lane===0;
+
+  $("rightBtn").disabled=
+    busy||finished||lane===4;
+
+  $("grabBtn").disabled=
+    busy||finished||prizes[lane].taken;
+}
+
+
+// =====================================
+// 景品を選ぶ
+// =====================================
+
+function selectLane(i){
+
+  if(busy||finished||prizes[i].taken)return;
+
+  lane=i;
+  render();
+}
+
+
+// =====================================
+// アームを左右に動かす
+// =====================================
+
+function move(direction){
+
+  if(busy||finished)return;
+
+  lane=Math.max(0,Math.min(4,lane+direction));
+
+  render();
+}
+
+
+// =====================================
+// アームを下ろしてキャッチ
+// =====================================
+
+function grab(){
+
+  if(busy||finished||prizes[lane].taken)return;
+
+  busy=true;
+  render();
+
+  const claw=$("claw");
+  const cable=$("cable");
+  const prize=prizes[lane];
+
+  $("status").textContent="アームが降下中……";
+
+  cable.style.height="210px";
+
+
+  // アームを閉じる
+  setTimeout(()=>{
+
+    claw.classList.add("closed");
+
+    $("status").textContent=
+      "景品をキャッチ！アームが上昇します……";
+
+  },650);
+
+
+  // アームを上げる
+  setTimeout(()=>{
+
+    cable.style.height="75px";
+
+  },1050);
+
+
+  // キャッチ完了
+  setTimeout(()=>{
+
+    claw.classList.remove("closed");
+
+    prize.taken=true;
+    attempts--;
+
+    if(prize.correct){
+
+      collected.push(prize);
+
+      $("status").innerHTML=
+        `<strong>キャッチ成功！</strong> ${prize.emoji} ${prize.jp}<br>`+
+        "正しいヒントを1つゲットしました！";
+
+    }else{
+
+      $("status").innerHTML=
+        `今回取れた景品： ${prize.emoji} ${prize.jp}<br>`+
+        "これはダミー景品です。もう一度挑戦しましょう！";
+
+    }
+
+    busy=false;
+
+
+    // ヒントを集め終えた場合
+    if(collected.length===levels[levelIndex].clues.length){
+
+      finishLevel(true);
+
+    }
+
+    // チャレンジ回数を使い切った場合
+    else if(attempts===0){
+
+      finishLevel(false);
+
+    }
+
+    else{
+
+      render();
+
+    }
+
+  },1650);
+
+}
+
+
+// =====================================
+// ステージ終了・答え合わせ
+// =====================================
+
+function finishLevel(success){
+
+  finished=true;
+  render();
+
+  const level=levels[levelIndex];
+
+  $("answerWord").textContent=level.word;
+  $("answerReading").textContent=level.reading;
+  $("answerMeaning").textContent=level.meaning;
+
+
+  // このステージの絵文字ヒントを表示
+  $("answerClues").innerHTML=
+    "♡ このステージのヒント ♡<br>"+
+    level.clues.map(c=>
+      `${c.emoji} ${c.jp}`
+    ).join(" ＋ ");
+
+
+  $("answer").classList.add("show");
+
+
+  if(success){
+
+    $("status").innerHTML=
+      "🎉 おめでとう！このステージのヒントを全部集めました！";
+
+  }else{
+
+    $("status").innerHTML=
+      "チャレンジ回数が終了しました。答えを発表します！";
+
+  }
+
+
+  $("nextBtn").disabled=false;
+
+  $("nextBtn").textContent=
+    levelIndex===levels.length-1
+      ?"ゲームクリア ♡"
+      :"次のステージ →";
+
+  $("progress").textContent=
+    `ステージ ${levelIndex+1} / ${levels.length}　｜　ステージクリア`;
+
+}
+
+
+// =====================================
+// 次のステージ
+// =====================================
+
+function nextLevel(){
+
+  if(!finished)return;
+
+  if(levelIndex===levels.length-1){
+
+    $("status").innerHTML=
+      "♡ 全ステージクリアおめでとう！<br>"+
+      "一つひとつの言葉に、景品に込めた想いが隠れています。";
+
+    $("nextBtn").disabled=true;
+
+    return;
+  }
+
+  levelIndex++;
+
+  setupLevel();
+}
+
+
+// =====================================
+// 最初からやり直す
+// =====================================
+
+function restart(){
+
+  levelIndex=0;
+
+  setupLevel();
+}
+
+
+// =====================================
+// ゲーム開始
+// =====================================
+
+setupLevel();
+
+</script>
+
+</body>
+</html>
